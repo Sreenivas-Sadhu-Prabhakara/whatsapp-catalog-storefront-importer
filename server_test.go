@@ -175,3 +175,36 @@ func TestFailedWriteChangesNothing(t *testing.T) {
 		t.Fatalf("a failed save left %q in memory", name())
 	}
 }
+
+// Review: a page on any other site, open in the seller's browser, could POST a plain-text body to the loopback
+// API and clear the catalogue or import one with its own prices. Cross-site writes are refused; the tool's own
+// same-origin requests still work.
+func TestCrossSiteWritesAreRefused(t *testing.T) {
+	srv, store := newTestServer(t, filepath.Join(t.TempDir(), "shop.json"))
+	if rec := do(t, srv, "POST", "/api/import", map[string]string{"file": "a.csv", "text": csvFile}); rec.Code != http.StatusOK {
+		t.Fatalf("same-origin import: %d %s", rec.Code, rec.Body)
+	}
+	for _, target := range []string{"/api/clear", "/api/import"} {
+		req := httptest.NewRequest("POST", target, strings.NewReader(`{"file":"x.csv","text":"id,title,price\nTOTE-1,Blue tote,1 INR\n"}`))
+		req.Header.Set("Content-Type", "text/plain")
+		req.Header.Set("Origin", "https://evil.example")
+		req.Header.Set("Sec-Fetch-Site", "cross-site")
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("cross-site POST %s = %d, want 403", target, rec.Code)
+		}
+	}
+	store.Read(func(s *catalog.Shop) {
+		if len(s.Products) != 2 || s.Products[0].Price != 125000 {
+			t.Errorf("a cross-site request changed the shop: %+v", s.Products)
+		}
+	})
+	req := httptest.NewRequest("PUT", "/api/flag", strings.NewReader(`{"id":"TOTE-1","flag":"out_of_stock"}`))
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("same-origin flag = %d %s", rec.Code, rec.Body)
+	}
+}

@@ -39,7 +39,7 @@ writes marketplace upload files.
 | Rule | What the tool does | Source (read 29 Dec 2026) |
 |---|---|---|
 | Meta catalogue fields: `price` is "number space ISO-code" with a period decimal, e.g. `9.99 USD`; one currency per feed; `availability` is `in stock` / `out of stock` / `preorder`; `inventory` is another name for `quantity_to_sell_on_facebook` | Parses this layout. It also accepts `₹1,250`, `Rs. 450` and `PHP 450`, and Meta's older `available for order` / `discontinued`. Any other currency, or two quantity fields that disagree, is refused | https://developers.facebook.com/docs/commerce-platform/catalog/fields/ |
-| WhatsApp click to chat: `https://wa.me/<number>?text=<urlencodedtext>`, full international number, "omit any zeroes, brackets, or dashes" | Normalises the seller's number (+91 / +63, trunk 0 dropped, wrong length refused) and encodes the text to RFC 3986 unreserved characters (a space is `%20`, never `+`) | https://faq.whatsapp.com/5913398998672934 |
+| WhatsApp click to chat: `https://wa.me/<number>?text=<urlencodedtext>`, full international number, "omit any zeroes, brackets, or dashes" | Normalises the seller's number (+91 / +63, trunk 0 dropped, also when typed after the country code; a wrong length is refused, and an Indian number must have 10 digits after +91; a +63 number of unusual length, such as a landline, gets a warning) and encodes the text to RFC 3986 unreserved characters (a space is `%20`, never `+`) | https://faq.whatsapp.com/5913398998672934 |
 | CGST Rules 2017, rule 46(d): a tax invoice shows "name, address and GSTIN or UIN, if registered, of the recipient" | Optional GSTIN, registered-name and billing-address fields at checkout. The GSTIN is checked for shape and check character only | https://cbic-gst.gov.in/gst-invoice-rules.html |
 | BIR RR No. 7-2024 as amended by RR 11-2024: a VAT-registered buyer can claim input VAT if, among other things, the buyer's registered name and TIN are properly shown on the invoice | Optional TIN, registered-name and billing-address fields. The TIN is checked for shape only (9 digits, plus an optional 3- or 5-digit branch code) | https://www.grantthornton.com.ph/insights/articles-and-updates1/tax-notes/clarification-on-the-invoicing-requirements-per-rr-no-7-2024-as-amended-by-rr-no-11-2024/ |
 | WhatsApp Business Commerce Policy (prohibited goods for commerce features) | **Not checked.** The interface says so | https://business.whatsapp.com/policy |
@@ -77,7 +77,7 @@ go test ./...            # also runs the storefront script's tests with node, if
 One JSON file (`-data`, default `./whatsapp-catalog-storefront-importer-data.json`), written with mode 0600 and replaced
 atomically. An empty or unreadable file is refused at start-up rather than opened as an empty shop. Who can read it:
 your own user account, anyone with administrator access to this machine, and anyone with access to your backups. It
-holds your phone number and catalogue. The tool binds to loopback and makes no outbound network call. The preview
+holds your phone number and catalogue. The tool binds to loopback, refuses changes sent by other websites open in the same browser, and makes no outbound network call. The preview
 does not load remote photos for that reason. The downloaded file name carries only the date.
 
 The published storefront holds no buyer data. A buyer's order list stays in their own browser (localStorage) until

@@ -26,6 +26,7 @@ type Server struct {
 	ui    fs.FS
 	now   func() time.Time
 	mux   *http.ServeMux
+	h     http.Handler
 }
 
 // NewServer builds the router. now is injectable so tests can fix the clock.
@@ -39,6 +40,8 @@ func NewServer(store *Store, ui fs.FS, now func() time.Time) *Server {
 	s.mux.HandleFunc("POST /api/clear", s.handleClear)
 	s.mux.HandleFunc("GET /api/storefront.zip", s.handleZip)
 	s.mux.HandleFunc("GET /preview/{file...}", s.handlePreview)
+	// A page on another site open in the same browser must not clear or replace the catalogue (CSRF).
+	s.h = http.NewCrossOriginProtection().Handler(s.mux)
 	return s
 }
 
@@ -47,7 +50,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Frame-Options", "DENY")
-	s.mux.ServeHTTP(w, r)
+	s.h.ServeHTTP(w, r)
 }
 
 // ---------- state ----------

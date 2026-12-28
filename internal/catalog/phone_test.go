@@ -22,6 +22,9 @@ func TestNormalisePhone(t *testing.T) {
 		{"(0917) 123-4567", Philippines, "639171234567", "+63 917 123 4567"},
 		{"+63 917 123 4567", Philippines, "639171234567", "+63 917 123 4567"},
 		{"9171234567", Philippines, "639171234567", "+63 917 123 4567"},
+		// review: the trunk 0 typed after the country code is the zero WhatsApp says to omit
+		{"+91 098765 43210", India, "919876543210", "+91 98765 43210"},
+		{"+63 0917 123 4567", Philippines, "639171234567", "+63 917 123 4567"},
 	}
 	for _, c := range cases {
 		p, err := NormalisePhone(c.raw, c.c)
@@ -33,6 +36,16 @@ func TestNormalisePhone(t *testing.T) {
 	for _, raw := range []string{"98765 4321", "98765 432100", "", "98765x43210", "+0123", "12345"} {
 		if p, err := NormalisePhone(raw, India); err == nil {
 			t.Errorf("NormalisePhone(%q) = %+v; want refusal", raw, p)
+		}
+	}
+	// review: the same short or long number typed with + was accepted with only a warning, and a 0 after the
+	// country code became part of the link, so every order went to a number nobody has
+	for _, c := range []struct {
+		raw string
+		c   Country
+	}{{"+91 98765 4321", India}, {"+91 98765 432101", India}, {"0987654321", India}, {"910987654321", India}, {"0281234567", Philippines}} {
+		if p, err := NormalisePhone(c.raw, c.c); err == nil {
+			t.Errorf("NormalisePhone(%q, %s) = %+v; want refusal", c.raw, c.c, p)
 		}
 	}
 	// a valid shape that is not a mobile, or another country's number, is accepted with a warning

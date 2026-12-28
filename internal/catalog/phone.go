@@ -62,6 +62,9 @@ func NormalisePhone(raw string, country Country) (Phone, error) {
 		d = d[2:]
 	}
 	cc := country.callingCode()
+	if international && strings.HasPrefix(d, cc+"0") {
+		d = cc + d[len(cc)+1:] // "+91 0…": the trunk zero WhatsApp says to omit
+	}
 	switch {
 	case international:
 	case len(d) == 12 && strings.HasPrefix(d, cc):
@@ -75,6 +78,14 @@ func NormalisePhone(raw string, country Country) (Phone, error) {
 	}
 	if len(d) < 8 || len(d) > 15 || d[0] == '0' {
 		return Phone{}, fmt.Errorf("%q is not a full international number (8 to 15 digits, starting with the country code)", raw)
+	}
+	// No number in India or the Philippines starts with 0 after the country code, and every Indian one has 10 digits.
+	if strings.HasPrefix(d, cc) && (d[len(cc)] == '0' || country == India && len(d) != 12) {
+		rule := "after +63 a number never starts with 0"
+		if country == India {
+			rule = "after +91 an Indian number has 10 digits and never starts with 0"
+		}
+		return Phone{}, fmt.Errorf("%q would become +%s, which is not a number in %s: %s. Check for a missing or extra digit", raw, d, countryName(country), rule)
 	}
 	p := Phone{Digits: d}
 	switch {
