@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>WhatsApp Catalog to Storefront Importer · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Catalog to Storefront <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your shop is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Craft sellers · India and the Philippines</p>
+    <h1>Turn your WhatsApp catalogue into a storefront you own</h1>
+    <p class="lede">Import your catalogue file, check every price and stock flag, and build a small website: a page and a shareable link for each product, and an order page that writes the buyer's order as a WhatsApp message to you. You upload the folder to a free static host. Nothing is sent from this tool.</p>
+    <div class="who">
+      <span class="pill">WhatsApp-first craft sellers</span>
+      <span class="pill reg">Meta catalogue feed layout · CGST rule 46 · BIR RR 7-2024</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="import" aria-pressed="true">1 · Import</button>
+    <button type="button" data-tab="products" aria-pressed="false">2 · Products &amp; stock</button>
+    <button type="button" data-tab="settings" aria-pressed="false">3 · Store settings</button>
+    <button type="button" data-tab="store" aria-pressed="false">4 · Build the storefront</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── import ───────── -->
+  <section class="card panel" id="panel-import">
+    <h2>Import your catalogue file</h2>
+    <p class="hint">The file is a CSV or tab-separated file with a header row, in Meta's catalogue feed layout: <code>id</code>, <code>title</code> and <code>price</code> are needed; <code>description</code>, <code>availability</code>, <code>sale_price</code>, <code>image_link</code>, <code>brand</code> and <code>inventory</code> are used when present. Prices are read like <code>1250.00 INR</code>, <code>₹1,250</code> or <code>450 PHP</code>.</p>
+    <p class="note">Where the file comes from: the WhatsApp Business app has no export button that this tool's makers could find. If your catalogue is kept in Meta Commerce Manager, use the data-feed file you upload there. Otherwise, start from the empty template below and copy your items into it from the app. The tool reads the file on this machine; it never connects to WhatsApp or Meta.</p>
+    <div class="field">
+      <label for="file">Catalogue file <span class="hint">.csv, .tsv or .txt, saved as UTF-8</span></label>
+      <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values">
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="do-import">Check and import</button>
+      <button class="btn ghost" type="button" id="template">Download an empty template</button>
+    </div>
+    <p class="hint">A file with any problem imports nothing: every row is listed with its line number so you can fix the file and try again. Importing replaces the current product list. Products that are no longer in the file keep their link, which then says the item is no longer listed.</p>
+    <div id="import-report"></div>
+    <div id="last-import"></div>
+  </section>
+
+  <!-- ───────── products ───────── -->
+  <section class="card panel" id="panel-products" hidden>
+    <h2>Products and stock flags</h2>
+    <p class="hint">The storefront shows each product's stock flag. It comes from the file unless you set your own here; your own flag lasts until the next import, which replaces it with the file's (you are told which ones). A flag of "Out of stock" removes the order button from that product's page.</p>
+    <p class="asof" id="stock-asof"></p>
+    <div class="counts" id="stock-counts"></div>
+    <div id="product-list"></div>
+    <p class="empty" id="products-empty" hidden>No products yet. Import your catalogue file first.</p>
+    <h3 class="sub">Links that no longer open a product</h3>
+    <div id="retired-list"></div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Store settings</h2>
+    <form id="settings-form">
+      <div class="row2">
+        <div class="field">
+          <label for="s-name">Store name</label>
+          <input type="text" id="s-name" maxlength="120" autocomplete="organization">
+        </div>
+        <div class="field">
+          <label for="s-country">Country <span class="hint">sets the currency and the phone prefix</span></label>
+          <select id="s-country">
+            <option value="IN">India (₹ INR, +91)</option>
+            <option value="PH">Philippines (₱ PHP, +63)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-phone">WhatsApp Business number <span class="hint">the number orders go to</span></label>
+          <input type="text" id="s-phone" inputmode="tel" autocomplete="tel">
+        </div>
+        <div class="field">
+          <label for="s-low">"Few left" at or under <span class="hint">items, from the file's quantity; 0 = never</span></label>
+          <input type="number" id="s-low" min="0" max="1000" step="1">
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-url">Web address the store will be hosted at <span class="hint">e.g. https://yourname.github.io/shop/ — product links and the sitemap use it</span></label>
+        <input type="text" id="s-url" inputmode="url" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="s-about">About the store <span class="hint">shown on the catalogue page</span></label>
+        <textarea id="s-about" rows="3" maxlength="2000"></textarea>
+      </div>
+      <label class="tick"><input type="checkbox" id="s-invoice"> Offer optional invoice fields at checkout (GSTIN in India, TIN in the Philippines)</label>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+    <div id="phone-result"></div>
+    <div id="rules"></div>
+  </section>
+
+  <!-- ───────── storefront ───────── -->
+  <section class="card panel" id="panel-store" hidden>
+    <h2>Build the storefront</h2>
+    <ul class="checks" id="checks"></ul>
+    <div class="btnrow">
+      <a class="btn ghost" id="preview" href="preview/index.html" target="_blank" rel="noopener">Open the preview</a>
+      <a class="btn primary" id="download" href="api/storefront.zip" download>Download the storefront (.zip)</a>
+    </div>
+    <p class="hint" id="build-why"></p>
+    <p class="note">The download is a folder of plain files: upload all of it to GitHub Pages, Cloudflare Pages, Netlify Drop or your own hosting, at the web address in Store settings. The pages show stock and prices as of the date printed on them, and they do not change by themselves: after a stock or price change, import again, download again and upload again. A buyer's order arrives as a WhatsApp message that the buyer sends; this tool and the store keep no record of it.</p>
+    <h3 class="sub">Product links to share</h3>
+    <div id="share-list"></div>
+    <h3 class="sub">Your data</h3>
+    <p class="hint">Everything is in one file on this machine: <code id="data-file-full"></code>. It holds your phone number and catalogue; it is readable by your own user account, by administrators of this machine, and by anyone with your backups.</p>
+    <div class="btnrow"><button class="btn ghost" type="button" id="clear">Clear the product list</button></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of Open MSME. Free and open source (MIT).</span>
+    <span>Makes no network connection; sends no message.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

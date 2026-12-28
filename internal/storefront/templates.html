@@ -1,0 +1,107 @@
+{{define "top"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'none'; script-src 'self'; style-src 'self'; {{if .Preview}}img-src 'self' data:{{else}}img-src 'self' https: data:{{end}}">
+<title>{{.Title}}</title>
+<meta name="description" content="{{.Desc}}">
+{{if .NoIndex}}<meta name="robots" content="noindex">
+{{end}}{{if .Canonical}}<link rel="canonical" href="{{.Canonical}}">
+<meta property="og:url" content="{{.Canonical}}">
+{{end}}<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Desc}}">
+{{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">
+{{end}}<link rel="stylesheet" href="{{.Root}}assets/shop.css">
+<script src="{{.Root}}assets/catalog.js" defer></script>
+<script src="{{.Root}}assets/shop.js" defer></script>
+</head>
+<body>
+<header class="bar"><a class="name" href="{{.Root}}index.html">{{.Store}}</a><a class="cart" href="{{.Root}}order.html">Your order <span data-count></span></a></header>
+<main>
+{{if .Preview}}<p class="preview">Preview of your storefront, built inside the tool. Photos from other websites are not loaded here, so the tool makes no outbound connection; they show on the published store.</p>
+{{end}}{{end}}
+
+{{define "bottom"}}</main>
+<footer>Stock and prices as of {{.AsOf}}. Orders are sent by you, from your own WhatsApp; nothing is confirmed until {{.Store}} replies.<br>Store pages made with the WhatsApp Catalog to Storefront Importer, part of Open MSME.</footer>
+</body>
+</html>
+{{end}}
+
+{{define "photo"}}{{if .Show}}<img class="img" src="{{.Src}}" alt="" loading="lazy">{{else}}<span class="ph">{{.Note}}</span>{{end}}{{end}}
+
+{{define "chips"}}<span class="chip {{.Stock}}">{{.StockLabel}}</span>{{if .Few}} <span class="chip few">Few left</span>{{end}}{{end}}
+
+{{define "price"}}{{if .Was}}<s>{{.Was}}</s> {{end}}{{.Now}}{{end}}
+
+{{define "index"}}{{template "top" .}}
+<h1>{{.Store}}</h1>
+{{if .About}}<p class="about">{{.About}}</p>
+{{end}}<p class="asof">Stock as of {{.AsOf}}. Choose items, then send your order on WhatsApp; the seller confirms availability and the final amount.</p>
+<ul class="grid">
+{{range .Cards}}<li class="card"><a href="{{.Href}}">{{template "photo" .Img}}<span class="t">{{.P.Title}}</span><span class="p">{{template "price" .}}</span>{{template "chips" .}}</a></li>
+{{end}}</ul>
+{{template "bottom" .}}{{end}}
+
+{{define "product"}}{{template "top" .}}{{with .C}}
+<p class="crumbs"><a href="../index.html">All products</a></p>
+<div class="product">
+<div>{{template "photo" .Img}}</div>
+<div>
+<h1>{{.P.Title}}</h1>
+{{if .P.Brand}}<p class="fine">{{.P.Brand}}</p>
+{{end}}<p class="price">{{template "price" .}}</p>
+<p>{{template "chips" .}}</p>
+<p class="asof">Stock as of {{$.AsOf}}. The seller confirms on WhatsApp.</p>
+{{if .Orderable}}<form class="buy" data-id="{{.P.ID}}" data-order="../order.html">
+<div><label for="qty">Quantity</label><input id="qty" name="qty" type="number" min="1" max="999" step="1" value="1" inputmode="numeric"></div>
+<button class="btn" type="submit">Add to order</button>
+<p class="msg" role="status" aria-live="polite"></p>
+</form>
+{{else}}<p>This item is out of stock and cannot be ordered here.</p>
+{{end}}<p><a class="btn ghost" href="{{.Ask}}">Ask about this on WhatsApp</a></p>
+{{if .P.Description}}<p class="desc">{{.P.Description}}</p>
+{{end}}<p class="fine">Item code {{.P.ID}}{{if .Share}} · link to share: <a href="{{.Share}}">{{.Share}}</a>{{end}}</p>
+</div>
+</div>
+{{end}}{{template "bottom" .}}{{end}}
+
+{{define "gone"}}{{template "top" .}}
+<h1>{{.Gone.Title}}</h1>
+<p>This item is no longer in {{.Store}}'s catalogue. The link was shared earlier and is kept so it does not open some other product.</p>
+<p><a class="btn" href="../index.html">See what is in the catalogue now</a></p>
+{{template "bottom" .}}{{end}}
+
+{{define "order"}}{{template "top" .}}
+<h1>Your order</h1>
+<noscript><p>The order list needs JavaScript. You can still use “Ask about this on WhatsApp” on any product page.</p></noscript>
+<div id="order">
+<ul id="dropped" class="dropped" hidden></ul>
+<div id="lines"></div>
+<p class="sum">Items total: <span id="total"></span></p>
+<p class="fine">Delivery and any other charges are not included. Prices as listed on {{.AsOf}}.</p>
+</div>
+<form id="buyer" novalidate>
+<div class="field"><label for="b-name">Your name</label><input id="b-name" autocomplete="name"></div>
+<div class="field"><label for="b-addr">Deliver to (address), or write “pickup”</label><textarea id="b-addr" rows="3" autocomplete="street-address"></textarea></div>
+<div class="field"><label for="b-note">Note for the seller (optional)</label><textarea id="b-note" rows="2"></textarea></div>
+{{if .InvoiceFields}}<fieldset>
+<legend>Invoice details (optional)</legend>
+<label class="check"><input type="checkbox" id="want-invoice"> {{if .PH}}I need an invoice with my TIN{{else}}I need a GST invoice with my GSTIN{{end}}</label>
+<div id="invoice-fields" hidden>
+<div class="field"><label for="t-id">{{if .PH}}TIN{{else}}GSTIN{{end}}</label><input id="t-id" autocomplete="off" spellcheck="false"></div>
+<div class="field"><label for="t-name">Registered name</label><input id="t-name" autocomplete="organization"></div>
+<div class="field"><label for="t-addr">Billing address</label><textarea id="t-addr" rows="2"></textarea></div>
+<p class="fine">{{if .PH}}The TIN is checked for its shape only.{{else}}The GSTIN is checked for its shape and check character only, not that it is registered.{{end}} {{.InvoiceRule.Text}} <a href="{{.InvoiceRule.Source}}">Source</a> (read {{.InvoiceRule.Checked}}).</p>
+</div>
+</fieldset>
+{{end}}<ul id="errors" class="errors" tabindex="-1" hidden></ul>
+<button class="btn" type="submit">Prepare my WhatsApp message</button>
+</form>
+<section id="result" hidden>
+<h2>Your message</h2>
+<p>Read it, then open WhatsApp. Nothing is sent until you press send in WhatsApp, and the order is not confirmed until the seller replies.</p>
+<pre id="message" tabindex="0"></pre>
+<p><a id="send" class="btn" href="#">Open WhatsApp with this message</a></p>
+</section>
+{{template "bottom" .}}{{end}}
